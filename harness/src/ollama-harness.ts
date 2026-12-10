@@ -56,9 +56,11 @@ export async function postToOllama(payload: ChatPayload, onTextDelta?: TextDelta
       onTextDelta?.(delta.content);
     }
     for (const part of delta.tool_calls || []) {
-      const index = Number(part.index ?? calls.size);
+      // The OpenAI stream format supplies an index. If a compatible server omits
+      // it, keep the fragments together as the single active call (index 0).
+      const index = Number.isInteger(part.index) && part.index >= 0 ? part.index : 0;
       const current = calls.get(index) || { id: '', type: 'function' as const, function: { name: '', arguments: '' } };
-      if (part.id) current.id += part.id;
+      if (typeof part.id === 'string' && !current.id) current.id = part.id;
       if (part.type) current.type = part.type;
       if (typeof part.function?.name === 'string') current.function.name += part.function.name;
       if (typeof part.function?.arguments === 'string') current.function.arguments += part.function.arguments;
@@ -130,6 +132,9 @@ export class Harness {
         ? { calls: assistant.tool_calls, content: assistant.content || '' }
         : parseTextToolCalls(assistant.content, this.requestNumber);
       const calls = parsed.calls;
+      if (calls.length === 0 && /<tool_call>|<function=/.test(assistant.content || '')) {
+        console.error(`[tool parse] Response ${String(this.requestNumber).padStart(3, '0')} contains a tool-call marker but no complete invocation could be parsed; see response-${String(this.requestNumber).padStart(3, '0')}.json.`);
+      }
       this.messages.push(calls.length
         ? { ...assistant, content: parsed.content || null, tool_calls: calls }
         : assistant);
@@ -141,7 +146,7 @@ export class Harness {
         let displayArgs: unknown = rawArgs;
         try { if (typeof rawArgs === 'string') displayArgs = JSON.parse(rawArgs); } catch { /* retain malformed raw arguments for diagnosis */ }
         const serializedArgs = JSON.stringify(displayArgs) ?? 'null';
-        console.error(`[tool] ${name || '(missing name)'} ${serializedArgs}`);
+        console.error(`\n[tool] ${name || '(missing name)'} ${serializedArgs}\n`);
 
         let outputText: string;
         let failed = false;
@@ -167,11 +172,13 @@ export class Harness {
         };
         await fs.appendFile(path.join(this.logDir, 'tool-calls.jsonl'), `${JSON.stringify(logEntry)}\n`, 'utf8');
 
+        /* prints tool results
         const previewLimit = 2000;
         const preview = outputText.length > previewLimit
           ? `${outputText.slice(0, previewLimit)}\n… [truncated in terminal; full result saved in tool-calls.jsonl]`
           : outputText;
         console.error(`[tool result] ${name || '(missing name)'}${failed ? ' (error)' : ''}\n${preview || '(empty)'}`);
+        */  
       }
     }
     throw new Error(`Stopped after ${MAX_TOOL_ROUNDS} consecutive tool-call rounds.`);
