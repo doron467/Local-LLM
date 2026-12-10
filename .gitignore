@@ -1,3 +1,2 @@
-workspace/.ollama-harness-logs
 proxy/logs
-workspace
+workspace/*
