@@ -31,6 +31,39 @@ services:
       - agent-net
       - ollama-net
 
+  roblox-mcp-broker:
+    image: local-agent:node22-bookworm
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    working_dir: /opt/ollama-harness
+    command: ["node", "dist/roblox-mcp-broker.js"]
+    restart: unless-stopped
+    user: "1000:1000"
+
+    environment:
+      ROBLOX_MCP_BRIDGE_PORT: ${ROBLOX_MCP_BRIDGE_PORT:-37778}
+      ROBLOX_MCP_BRIDGE_TOKEN: ${ROBLOX_MCP_BRIDGE_TOKEN:?Add ROBLOX_MCP_BRIDGE_TOKEN to the root .env file}
+
+    ports:
+      - "127.0.0.1:${ROBLOX_MCP_BRIDGE_PORT:-37778}:${ROBLOX_MCP_BRIDGE_PORT:-37778}"
+
+    volumes:
+      - ./harness:/opt/ollama-harness:ro
+
+    networks:
+      - agent-net
+      - roblox-publish-net
+
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
   agent:
     image: local-agent:node22-bookworm
     build:
@@ -45,15 +78,19 @@ services:
 
     depends_on:
       - squid
+      - roblox-mcp-broker
 
     environment:
       HTTP_PROXY: http://squid:3128
       HTTPS_PROXY: http://squid:3128
       http_proxy: http://squid:3128
       https_proxy: http://squid:3128
-      NO_PROXY: localhost,127.0.0.1,squid,ollama-gateway
-      no_proxy: localhost,127.0.0.1,squid,ollama-gateway
+      NO_PROXY: localhost,127.0.0.1,squid,ollama-gateway,roblox-mcp-broker
+      no_proxy: localhost,127.0.0.1,squid,ollama-gateway,roblox-mcp-broker
       BUN_TMPDIR: /home/node/.cache/opencode-tmp
+      ROBLOX_MCP_BRIDGE_HOST: roblox-mcp-broker
+      ROBLOX_MCP_BRIDGE_PORT: ${ROBLOX_MCP_BRIDGE_PORT:-37778}
+      ROBLOX_MCP_BRIDGE_TOKEN: ${ROBLOX_MCP_BRIDGE_TOKEN:?Add ROBLOX_MCP_BRIDGE_TOKEN to the root .env file}
 
     volumes:
       - ./workspace:/workspace
@@ -81,6 +118,9 @@ services:
 networks:
   agent-net:
     internal: true
+
+  roblox-publish-net:
+    driver: bridge
 
   proxy-net:
     driver: bridge

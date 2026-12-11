@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { input, output, MODEL, BASE_URL, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT } from './config.js';
 import { tools } from './tools-list.js';
 import { runTool } from './tools-runner.js';
+import { RobloxMcpTools } from './roblox-mcp.js';
 import { parseSseData, parseTextToolCalls } from './utils.js';
 import type { ToolCall } from './utils.js';
 
@@ -98,6 +99,8 @@ export class Harness {
   private readonly transport: Transport;
   private readonly logDir: string;
   readonly messages: any[];
+  private readonly roblox = new RobloxMcpTools();
+  private activeTools: unknown[] = [...tools];
   private requestNumber = 0;
 
   constructor({ transport = postToOllama, logDir = SESSION_LOG_DIR }: { transport?: Transport; logDir?: string } = {}) {
@@ -106,8 +109,18 @@ export class Harness {
     this.messages = [{ role: 'system', content: SYSTEM_PROMPT }];
   }
 
+  async connectRoblox(): Promise<void> {
+    const robloxTools = await this.roblox.connect();
+    this.activeTools = [...tools, ...robloxTools];
+    if (robloxTools.length) console.log(`Connected to Roblox Studio MCP (${robloxTools.length} tools).`);
+  }
+
+  async close(): Promise<void> {
+    await this.roblox.close();
+  }
+
   async request(onTextDelta?: TextDelta): Promise<{ message: ChatMessage; streamed: boolean }> {
-    const payload: ChatPayload = { model: MODEL, messages: this.messages, tools, tool_choice: 'auto', stream: true };
+    const payload: ChatPayload = { model: MODEL, messages: this.messages, tools: this.activeTools, tool_choice: 'auto', stream: true };
     this.requestNumber += 1;
     await fs.mkdir(this.logDir, { recursive: true });
     const requestId = String(this.requestNumber).padStart(3, '0');
@@ -154,7 +167,9 @@ export class Harness {
           if (typeof name !== 'string') throw new Error('Tool call must include function.name.');
           const args = typeof rawArgs === 'string' ? JSON.parse(rawArgs) : rawArgs;
           if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('Tool call arguments must be a JSON object.');
-          outputText = String(await runTool(name, args));
+          outputText = String(name.startsWith('roblox_')
+            ? await this.roblox.call(name, args)
+            : await runTool(name, args));
         } catch (error) {
           failed = true;
           const message = error instanceof Error ? error.message : String(error);
@@ -191,6 +206,7 @@ async function main(): Promise<void> {
   const rl = createInterface({ input, output });
   const harness = new Harness();
   try {
+    await harness.connectRoblox();
     if (input.isTTY) output.write('\nYou> ');
     for await (const line of rl) {
       if (line.trim() === '/exit') break;
@@ -220,6 +236,7 @@ async function main(): Promise<void> {
     }
   } finally {
     rl.close();
+    await harness.close();
   }
 }
 

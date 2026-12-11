@@ -51,3 +51,22 @@ tsx .\src\ollama-harness.ts
 The harness sources and tests are TypeScript. From this package directory, run `npm run build`, then `npm run run` to execute the built harness; use `npm test` for Jest. The container image installs `typescript`, `tsx`, and the Jest TypeScript transformer globally; rebuild the image to pick up those tools.
 
 The live tests performed during setup separately confirmed cross-turn recall and `write_file`/`read_file` tool use.
+
+## Roblox Studio MCP bridge
+
+The Windows host runs Roblox Studio's local stdio server; the agent container cannot launch that Windows process directly. An authenticated TCP broker connects them. The broker port is published only on Windows loopback, so the agent never needs a route to the Windows host gateway. The broker alone also joins a second bridge network because Docker does not publish ports for containers attached only to the internal agent network; the agent itself remains on `agent-net` only.
+
+1. In the repository root, copy `.env.example` to `.env` and set `ROBLOX_MCP_BRIDGE_TOKEN` to a random 64-character hex secret. Use the same `.env` for Compose and the host bridge.
+2. On Windows, install/use Node.js 22. Build the harness and start the containers first:
+
+   ```powershell
+   cd C:\local-agent\harness
+   npm run build
+   cd ..
+   docker compose up -d --build
+   ```
+
+3. In one terminal, start the harness: `docker exec -it -w /workspace local-agent npm run harness`.
+4. In another PowerShell terminal, run `cd C:\local-agent\harness; npm run bridge`. The bridge waits for the harness, then starts `%LOCALAPPDATA%\Roblox\mcp.bat` once the two sides connect. Roblox Studio should be open with MCP enabled. If that file is elsewhere, set `$env:ROBLOX_MCP_BAT` to its full path first.
+
+The harness discovers the server's tool schemas and offers them to Ollama with a `roblox_` prefix. Tool results return to the model like the existing local tools. The broker pairs one Windows bridge with one harness and authenticates both with the shared token. Its host port is `37778` by default and binds only to `127.0.0.1`. `.env` is git-ignored and should stay private.

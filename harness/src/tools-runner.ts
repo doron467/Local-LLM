@@ -19,10 +19,14 @@ function resolveInsideRoot(value: string = '.') {
 
 export async function runBashCommand(command: string): Promise<string> {
   if (typeof command !== 'string') throw new Error('command must be a string.');
+  const commandEnv = { ...process.env };
+  // The model can ask Bash to print its environment; keep the host bridge
+  // credential available only to the MCP transport process.
+  delete commandEnv.ROBLOX_MCP_BRIDGE_TOKEN;
   try {
     const result = await execFileAsync('bash', ['-c', command], {
       cwd: ROOT,
-      env: process.env,
+      env: commandEnv,
       encoding: 'utf8',
       maxBuffer: 10 * 1024 * 1024,
       timeout: 120_000,

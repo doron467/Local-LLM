@@ -3,6 +3,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "harness": "node dist/ollama-harness.js",
+    "bridge": "node --env-file=../.env dist/roblox-mcp-bridge.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config=./src/tests/jest.config.ts --runInBand"
   },
   "devDependencies": {

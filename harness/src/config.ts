@@ -7,7 +7,7 @@ export const BASE_URL = (process.env.OLLAMA_BASE_URL || 'http://ollama-gateway:1
 export const ROOT = path.resolve("/workspace");
 
 export const MAX_TOOL_ROUNDS = 10;
-export const SYSTEM_PROMPT = `You are a coding assistant. Use the provided file tools for workspace changes and run_bash_command for Bash commands. The workspace root is ${ROOT}.`;
+export const SYSTEM_PROMPT = `You are a coding assistant. Use the provided file tools for workspace changes and run_bash_command for Bash commands. Use roblox_ tools to inspect or modify the currently connected Roblox Studio project. The workspace root is ${ROOT}.`;
 
 const config = { input, output, MODEL, BASE_URL, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT };
 export default config;
