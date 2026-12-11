@@ -5,7 +5,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
-import { input, output, MODEL, BASE_URL, API_KEY, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT } from './config.js';
+import { input, output, MODEL, BASE_URL, API_KEY, ROOT, SYSTEM_PROMPT } from './config.js';
 import { tools } from './tools-list.js';
 import { runTool } from './tools-runner.js';
 import { RobloxMcpTools } from './roblox-mcp/roblox-mcp.js';
@@ -154,7 +154,7 @@ export class Harness {
 
   async send(userText: string, onTextDelta?: TextDelta): Promise<string> {
     this.messages.push({ role: 'user', content: userText });
-    for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
+    while (true) {
       const { message: assistant, streamed } = await this.request(onTextDelta);
       if (!streamed && assistant.content) onTextDelta?.(assistant.content);
       const parsed = assistant.tool_calls?.length
@@ -212,7 +212,6 @@ export class Harness {
         */  
       }
     }
-    throw new Error(`Stopped after ${MAX_TOOL_ROUNDS} consecutive tool-call rounds.`);
   }
 }
 
