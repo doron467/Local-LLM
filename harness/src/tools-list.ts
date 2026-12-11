@@ -1,5 +1,6 @@
 export const tools = [
-  {
+  /*{
+    
     type: 'function',
     function: {
       name: 'list_files',
@@ -40,7 +41,7 @@ export const tools = [
         additionalProperties: false,
       },
     },
-  },
+  }, */
   {
     type: 'function',
     function: {

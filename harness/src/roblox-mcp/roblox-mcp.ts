@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { ROBLOX_TOOL_BLACKLIST_SET } from './constants.js';
 
 type McpTool = { name: string; description?: string; inputSchema: Record<string, unknown> };
 type OpenAiTool = { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } };
@@ -33,19 +34,22 @@ export class RobloxMcpTools {
     });
     this.notify('notifications/initialized', {});
     const result = await this.request('tools/list', {}) as { tools?: McpTool[] };
-    return (result.tools || []).map((tool) => {
+    const tools = (result.tools || []).flatMap<OpenAiTool>((tool) => {
       const exposedName = `roblox_${tool.name.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      if (ROBLOX_TOOL_BLACKLIST_SET.has(exposedName)) return [];
       if (this.nameMap.has(exposedName)) throw new Error(`Roblox MCP tool name collision after prefixing: ${tool.name}`);
       this.nameMap.set(exposedName, tool.name);
-      return {
+      return [{
         type: 'function',
         function: {
           name: exposedName,
           description: tool.description || `Roblox Studio MCP tool ${tool.name}`,
           parameters: tool.inputSchema,
         },
-      };
+      }];
     });
+    console.log(`Roblox MCP tools: ${tools.length} exposed, ${ROBLOX_TOOL_BLACKLIST_SET.size} blacklisted.`);
+    return tools;
   }
 
   async call(exposedName: string, args: Record<string, unknown>): Promise<string> {

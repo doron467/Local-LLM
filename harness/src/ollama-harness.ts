@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { input, output, MODEL, BASE_URL, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT } from './config.js';
 import { tools } from './tools-list.js';
 import { runTool } from './tools-runner.js';
-import { RobloxMcpTools } from './roblox-mcp.js';
+import { RobloxMcpTools } from './roblox-mcp/roblox-mcp.js';
 import { parseSseData, parseTextToolCalls } from './utils.js';
 import type { ToolCall } from './utils.js';
 
