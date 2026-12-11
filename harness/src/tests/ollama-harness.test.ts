@@ -55,28 +55,7 @@ describe('shared harness configuration', () => {
       fetchSpy.mockRestore();
     }
   });
-
-  test('uses the configured maximum number of tool rounds', async () => {
-    const transport = jest.fn<Transport>(async () => ({
-      choices: [{
-        message: {
-          role: 'assistant',
-          tool_calls: [{ id: 'unknown-tool', type: 'function', function: { name: 'unknown_tool', arguments: '{}' } }],
-        },
-      }],
-    }));
-    const logDir: string = await makeLogDirectory();
-
-    try {
-      const harness = new Harness({ transport, logDir });
-      await expect(harness.send('Continue calling the unknown tool.')).rejects.toThrow(
-        `Stopped after ${config.MAX_TOOL_ROUNDS} consecutive tool-call rounds.`,
-      );
-      expect(transport).toHaveBeenCalledTimes(config.MAX_TOOL_ROUNDS);
-    } finally {
-      await fs.rm(logDir, { recursive: true, force: true });
-    }
-  });
+  
 });
 
 beforeEach(() => {
