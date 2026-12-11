@@ -43,15 +43,23 @@ export async function postToStrata(payload: ChatPayload, onTextDelta?: TextDelta
   const decoder = new TextDecoder();
   let pending = '';
   let content = '';
+  let reasoningContent = '';
   let finishReason: string | null = null;
+  let usage: unknown;
+  let timings: unknown;
   const calls = new Map<number, { id: string; type: 'function'; function: { name: string; arguments: string } }>();
 
   const consumeLine = (line: string) => {
     if (!line.startsWith('data:')) return;
     const chunk = parseSseData(line.slice(5).trim());
+    // Strata sends usage and timing stats on the final SSE chunk, which may
+    // carry no choices. Capture these before looking for a choice.
+    if (chunk?.usage !== undefined) usage = chunk.usage;
+    if (chunk?.timings !== undefined) timings = chunk.timings;
     const choice = chunk?.choices?.[0];
     if (!choice) return;
     const delta = choice.delta || {};
+    if (typeof delta.reasoning_content === 'string') reasoningContent += delta.reasoning_content;
     if (typeof delta.content === 'string') {
       content += delta.content;
       onTextDelta?.(delta.content);
@@ -91,8 +99,13 @@ export async function postToStrata(payload: ChatPayload, onTextDelta?: TextDelta
   consumeText(decoder.decode(), true);
 
   const message: ChatMessage = { role: 'assistant', content: content || null };
+  if (reasoningContent) message.reasoning_content = reasoningContent;
   if (calls.size) message.tool_calls = [...calls.entries()].sort(([a], [b]) => a - b).map(([, call]) => call);
-  return { choices: [{ message, finish_reason: finishReason }] };
+  return {
+    choices: [{ message, finish_reason: finishReason }],
+    ...(usage !== undefined ? { usage } : {}),
+    ...(timings !== undefined ? { timings } : {}),
+  };
 }
 
 // Retain the old export for existing tests and callers using this harness API.
