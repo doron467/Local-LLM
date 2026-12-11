@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Minimal streaming OpenAI-compatible Ollama coding harness.
+// Minimal streaming OpenAI-compatible Strata coding harness.
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
-import { input, output, MODEL, BASE_URL, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT } from './config.js';
+import { input, output, MODEL, BASE_URL, API_KEY, ROOT, MAX_TOOL_ROUNDS, SYSTEM_PROMPT } from './config.js';
 import { tools } from './tools-list.js';
 import { runTool } from './tools-runner.js';
 import { RobloxMcpTools } from './roblox-mcp/roblox-mcp.js';
@@ -20,16 +20,16 @@ type ChatMessage = { role: string; content: string | null; tool_calls?: ToolCall
 type TextDelta = (text: string) => void;
 export type Transport = (payload: ChatPayload, onTextDelta?: TextDelta) => Promise<any>;
 
-export async function postToOllama(payload: ChatPayload, onTextDelta?: TextDelta): Promise<any> {
+export async function postToStrata(payload: ChatPayload, onTextDelta?: TextDelta): Promise<any> {
   const response = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: 'Bearer ollama' },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${API_KEY}` },
     body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Ollama returned HTTP ${response.status}: ${body.slice(0, 1200)}`);
+    throw new Error(`Strata returned HTTP ${response.status}: ${body.slice(0, 1200)}`);
   }
 
   if (response.headers?.get('content-type')?.includes('application/json')) {
@@ -95,6 +95,9 @@ export async function postToOllama(payload: ChatPayload, onTextDelta?: TextDelta
   return { choices: [{ message, finish_reason: finishReason }] };
 }
 
+// Retain the old export for existing tests and callers using this harness API.
+export const postToOllama = postToStrata;
+
 export class Harness {
   private readonly transport: Transport;
   private readonly logDir: string;
@@ -103,7 +106,7 @@ export class Harness {
   private activeTools: unknown[] = [...tools];
   private requestNumber = 0;
 
-  constructor({ transport = postToOllama, logDir = SESSION_LOG_DIR }: { transport?: Transport; logDir?: string } = {}) {
+  constructor({ transport = postToStrata, logDir = SESSION_LOG_DIR }: { transport?: Transport; logDir?: string } = {}) {
     this.transport = transport;
     this.logDir = logDir;
     this.messages = [{ role: 'system', content: SYSTEM_PROMPT }];
@@ -201,7 +204,7 @@ export class Harness {
 }
 
 async function main(): Promise<void> {
-  console.log(`Ollama harness | model=${MODEL} | endpoint=${BASE_URL} | workspace=${ROOT}`);
+  console.log(`Strata harness | model=${MODEL} | endpoint=${BASE_URL} | workspace=${ROOT}`);
   console.log('Commands: /reset clears this conversation; /exit quits. Requests, responses, and tool calls are logged under .ollama-harness-logs/.');
   const rl = createInterface({ input, output });
   const harness = new Harness();

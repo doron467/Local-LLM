@@ -40,7 +40,7 @@ function decodeMarkupValue(value: string): string {
   })[entity] ?? entity);
 }
 
-// Some local Qwen/Ollama combinations return the trained textual tool syntax
+// Some local inference servers return the trained textual tool syntax
 // in message.content instead of the OpenAI message.tool_calls field.
 export function parseTextToolCalls(content: string | null | undefined, requestNumber: number): { calls: ToolCall[]; content: string } {
   const calls: ToolCall[] = [];

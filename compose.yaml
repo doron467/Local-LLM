@@ -91,6 +91,9 @@ services:
       ROBLOX_MCP_BRIDGE_HOST: roblox-mcp-broker
       ROBLOX_MCP_BRIDGE_PORT: ${ROBLOX_MCP_BRIDGE_PORT:-37778}
       ROBLOX_MCP_BRIDGE_TOKEN: ${ROBLOX_MCP_BRIDGE_TOKEN:?Add ROBLOX_MCP_BRIDGE_TOKEN to the root .env file}
+      STRATA_MODEL: ${STRATA_MODEL:-qwen4-35b-a3b-compact}
+      STRATA_BASE_URL: ${STRATA_BASE_URL:-http://ollama-gateway:8080/v1}
+      STRATA_API_KEY: ${STRATA_API_KEY:-strata}
 
     volumes:
       - ./workspace:/workspace
