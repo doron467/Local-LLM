@@ -17,7 +17,7 @@ const SESSION_LOG_DIR = path.join(LOG_DIR, `session-${new Date().toISOString().r
 
 export type ChatPayload = { model: string; messages: any[]; tools: unknown[]; tool_choice: string; stream: boolean };
 type ChatMessage = { role: string; content: string | null; tool_calls?: ToolCall[]; [key: string]: any };
-type TextDelta = (text: string) => void;
+type TextDelta = (text: string, channel?: 'content' | 'reasoning') => void;
 export type Transport = (payload: ChatPayload, onTextDelta?: TextDelta) => Promise<any>;
 
 export async function postToStrata(payload: ChatPayload, onTextDelta?: TextDelta): Promise<any> {
@@ -59,10 +59,13 @@ export async function postToStrata(payload: ChatPayload, onTextDelta?: TextDelta
     const choice = chunk?.choices?.[0];
     if (!choice) return;
     const delta = choice.delta || {};
-    if (typeof delta.reasoning_content === 'string') reasoningContent += delta.reasoning_content;
+    if (typeof delta.reasoning_content === 'string') {
+      reasoningContent += delta.reasoning_content;
+      onTextDelta?.(delta.reasoning_content, 'reasoning');
+    }
     if (typeof delta.content === 'string') {
       content += delta.content;
-      onTextDelta?.(delta.content);
+      onTextDelta?.(delta.content, 'content');
     }
     for (const part of delta.tool_calls || []) {
       // The OpenAI stream format supplies an index. If a compatible server omits
@@ -118,6 +121,7 @@ export class Harness {
   private readonly roblox = new RobloxMcpTools();
   private activeTools: unknown[] = [...tools];
   private requestNumber = 0;
+  private showReasoning = false;
 
   constructor({ transport = postToStrata, logDir = SESSION_LOG_DIR }: { transport?: Transport; logDir?: string } = {}) {
     this.transport = transport;
@@ -135,6 +139,11 @@ export class Harness {
     await this.roblox.close();
   }
 
+  toggleReasoning(): boolean {
+    this.showReasoning = !this.showReasoning;
+    return this.showReasoning;
+  }
+
   async request(onTextDelta?: TextDelta): Promise<{ message: ChatMessage; streamed: boolean }> {
     const payload: ChatPayload = { model: MODEL, messages: this.messages, tools: this.activeTools, tool_choice: 'auto', stream: true };
     this.requestNumber += 1;
@@ -142,9 +151,9 @@ export class Harness {
     const requestId = String(this.requestNumber).padStart(3, '0');
     await fs.writeFile(path.join(this.logDir, `request-${requestId}.json`), JSON.stringify(payload, null, 2), 'utf8');
     let streamed = false;
-    const result = await this.transport(payload, (text) => {
+    const result = await this.transport(payload, (text, channel = 'content') => {
       streamed = true;
-      onTextDelta?.(text);
+      if (channel !== 'reasoning' || this.showReasoning) onTextDelta?.(text, channel);
     });
     await fs.writeFile(path.join(this.logDir, `response-${requestId}.json`), JSON.stringify(result, null, 2), 'utf8');
     const message = result?.choices?.[0]?.message as ChatMessage | undefined;
@@ -156,7 +165,7 @@ export class Harness {
     this.messages.push({ role: 'user', content: userText });
     while (true) {
       const { message: assistant, streamed } = await this.request(onTextDelta);
-      if (!streamed && assistant.content) onTextDelta?.(assistant.content);
+      if (!streamed && assistant.content) onTextDelta?.(assistant.content, 'content');
       const parsed = assistant.tool_calls?.length
         ? { calls: assistant.tool_calls, content: assistant.content || '' }
         : parseTextToolCalls(assistant.content, this.requestNumber);
@@ -217,7 +226,7 @@ export class Harness {
 
 async function main(): Promise<void> {
   console.log(`Strata harness | model=${MODEL} | endpoint=${BASE_URL} | workspace=${ROOT}`);
-  console.log('Commands: /reset clears this conversation; /exit quits. Requests, responses, and tool calls are logged under .ollama-harness-logs/.');
+  console.log('Commands: /reset clears this conversation; /reasoning toggles live reasoning display; /exit quits. Requests, responses, and tool calls are logged under .ollama-harness-logs/.');
   const rl = createInterface({ input, output });
   const harness = new Harness();
   try {
@@ -231,14 +240,24 @@ async function main(): Promise<void> {
         if (input.isTTY) output.write('\nYou> ');
         continue;
       }
+      if (line.trim() === '/reasoning') {
+        console.log(`Live reasoning display ${harness.toggleReasoning() ? 'enabled' : 'disabled'}.`);
+        if (input.isTTY) output.write('\nYou> ');
+        continue;
+      }
       if (!line.trim()) {
         if (input.isTTY) output.write('\nYou> ');
         continue;
       }
       let started = false;
       try {
-        const answer = await harness.send(line, (delta) => {
-          if (!started) { output.write('\nAssistant> '); started = true; }
+        let channel: 'content' | 'reasoning' | undefined;
+        const answer = await harness.send(line, (delta, deltaChannel = 'content') => {
+          if (!started || channel !== deltaChannel) {
+            output.write(`\n${deltaChannel === 'reasoning' ? 'Thinking> ' : 'Assistant> '}`);
+            started = true;
+            channel = deltaChannel;
+          }
           output.write(delta);
         });
         if (!started && answer) output.write(`\nAssistant> ${answer}`);

@@ -42,9 +42,10 @@ If Strata has API-key authentication enabled, set `$env:STRATA_API_KEY` to that 
 ## Commands and diagnostics
 
 - `/reset` clears the current in-memory conversation.
+- `/reasoning` toggles live display of the model's reasoning for the next request. It is off by default; when enabled, reasoning appears under `Thinking>` and the final answer under `Assistant>`.
 - `/exit` exits the harness.
 - `run_bash_command` runs the supplied Bash command from `/workspace` in the agent container without an approval prompt. It returns the exit code, stdout, and stderr; each command has a two-minute timeout.
-- Assistant text streams to the terminal as it arrives. Each tool call and its result are printed on stderr; long results are shortened there to keep the terminal readable. The full arguments and result are appended to `tool-calls.jsonl`, separate from the assistant's chat text.
+- Assistant text streams to the terminal as it arrives. Reasoning is received and saved with the response but hidden by default; enter `/reasoning` before a prompt to toggle its live display. Long reasoning traces can produce a lot of terminal output. Each tool call and its result are printed on stderr; long results are shortened there to keep the terminal readable. The full arguments and result are appended to `tool-calls.jsonl`, separate from the assistant's chat text.
 - Each session gets its own directory under `.ollama-harness-logs/session-*/`, with matching `request-NNN.json`, `response-NNN.json`, and `tool-calls.jsonl` files. Earlier sessions are preserved.
 - Jest tests live in `/opt/ollama-harness/src/tests/ollama-harness.test.ts` and run without contacting Strata. Jest is launched with Node's ESM VM support enabled.
 
