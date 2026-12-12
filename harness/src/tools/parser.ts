@@ -1,17 +1,4 @@
-export interface ToolCall {
-  id: string;
-  type: 'function';
-  function: { name: string; arguments: string };
-}
-
-export function parseSseData(data: string): any | undefined {
-  if (!data || data === '[DONE]') return undefined;
-  try {
-    return JSON.parse(data);
-  } catch {
-    return undefined;
-  }
-}
+import type { ToolCall } from './types.js';
 
 function parseJsonToolCall(block: string): { name: string; args: Record<string, unknown> } | undefined {
   try {
@@ -40,8 +27,7 @@ function decodeMarkupValue(value: string): string {
   })[entity] ?? entity);
 }
 
-// Some local inference servers return the trained textual tool syntax
-// in message.content instead of the OpenAI message.tool_calls field.
+// Some local inference servers return trained textual tool syntax in content.
 export function parseTextToolCalls(content: string | null | undefined, requestNumber: number): { calls: ToolCall[]; content: string } {
   const calls: ToolCall[] = [];
   let cleaned = content || '';

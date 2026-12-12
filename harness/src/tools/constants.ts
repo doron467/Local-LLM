@@ -1,4 +1,6 @@
-export const tools = [
+import type { ToolDefinition } from './types.js';
+
+export const TOOL_DEFINITIONS: ToolDefinition[] = [
   /*{
     
     type: 'function',

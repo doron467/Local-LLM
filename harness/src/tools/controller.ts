@@ -7,11 +7,11 @@ const execFileAsync = promisify(execFile);
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 
-import { ROOT } from './config.js';
+import { WORKSPACE_ROOT } from '../shared/constants.js';
 
 function resolveInsideRoot(value: string = '.') {
-  const full = path.resolve(ROOT, value);
-  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) {
+  const full = path.resolve(WORKSPACE_ROOT, value);
+  if (full !== WORKSPACE_ROOT && !full.startsWith(WORKSPACE_ROOT + path.sep)) {
     throw new Error('Path is outside the harness workspace.');
   }
   return full;
@@ -25,7 +25,7 @@ export async function runBashCommand(command: string): Promise<string> {
   delete commandEnv.ROBLOX_MCP_BRIDGE_TOKEN;
   try {
     const result = await execFileAsync('bash', ['-c', command], {
-      cwd: ROOT,
+      cwd: WORKSPACE_ROOT,
       env: commandEnv,
       encoding: 'utf8',
       maxBuffer: 10 * 1024 * 1024,
@@ -43,14 +43,14 @@ export async function runTool(name: string, args: Record<string, any>): Promise<
   if (name === 'list_files') {
     const dir = resolveInsideRoot(args.path);
     const entries = await fs.readdir(dir, { withFileTypes: true });
-    return entries.map((entry) => `${entry.isDirectory() ? 'dir ' : 'file'} ${path.relative(ROOT, path.join(dir, entry.name))}`).join('\n') || '(empty directory)';
+    return entries.map((entry) => `${entry.isDirectory() ? 'dir ' : 'file'} ${path.relative(WORKSPACE_ROOT, path.join(dir, entry.name))}`).join('\n') || '(empty directory)';
   }
   if (name === 'read_file') return await fs.readFile(resolveInsideRoot(args.file_path), 'utf8');
   if (name === 'write_file') {
     const file = resolveInsideRoot(args.file_path);
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(file, args.content, 'utf8');
-    return `Wrote ${path.relative(ROOT, file)}`;
+    return `Wrote ${path.relative(WORKSPACE_ROOT, file)}`;
   }
   if (name === 'run_bash_command') return await runBashCommand(args.command);
   throw new Error(`Unknown tool: ${name}`);

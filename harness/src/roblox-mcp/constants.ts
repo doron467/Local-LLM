@@ -1,4 +1,10 @@
 // Tools hidden from the model to keep the advertised Roblox toolset focused.
+export const DEFAULT_ROBLOX_MCP_BRIDGE_PORT = 37778;
+export const ROBLOX_MCP_PROTOCOL_VERSION = '2025-11-25';
+export const ROBLOX_MCP_CLIENT_NAME = 'ollama-harness';
+export const ROBLOX_MCP_CLIENT_VERSION = '1.0.0';
+export const ROBLOX_MCP_REQUEST_TIMEOUT_MS = 120_000;
+
 export const ROBLOX_TOOL_BLACKLIST = [
   'roblox_list_place',
   'roblox_open_place',
@@ -17,14 +23,14 @@ export const ROBLOX_TOOL_BLACKLIST = [
   'roblox_generate_texture',
   'roblox_generate_material',
   'roblox_segment_mesh',
-  'roblox_get_roblox_skill',
+  'roblox_get_roblox_skill', // might want to bring back roblox skills now
   'roblox_list_roblox_skills',
   'roblox_create_skill',
   'roblox_edit_skill',
   'roblox_list_plugin_actions',
   'roblox_list_plugin_guis',
   'roblox_open_plugin',
-  'roblox_start_stop_play',
+  'roblox_start_stop_play', // roblox playtesting
   'roblox_user_keyboard_input',
   'roblox_user_mouse_input',
   'roblox_screen_capture',

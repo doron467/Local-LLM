@@ -2,8 +2,9 @@
 // Container-side pairing relay. Docker publishes this port only on Windows localhost.
 import { timingSafeEqual } from 'node:crypto';
 import * as net from 'node:net';
+import { DEFAULT_ROBLOX_MCP_BRIDGE_PORT } from './constants.js';
 
-const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || 37778);
+const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || DEFAULT_ROBLOX_MCP_BRIDGE_PORT);
 const token = process.env.ROBLOX_MCP_BRIDGE_TOKEN || '';
 if (!token) throw new Error('ROBLOX_MCP_BRIDGE_TOKEN is not configured for the broker.');
 

@@ -25,7 +25,7 @@ Run its Jest suite from the container with:
 npm test
 ```
 
-Model, endpoint, API key, workspace root, maximum tool rounds, and system prompt are defined in `src/config.ts`. The harness package is ESM (`type: module`) and uses NodeNext imports with `.js` specifiers. `STRATA_MODEL`, `STRATA_BASE_URL`, and `STRATA_API_KEY` override the defaults. Legacy `OLLAMA_MODEL`, `OLLAMA_BASE_URL`, and `OLLAMA_API_KEY` variables are still accepted as fallbacks.
+The source is organized by module under `src/harness`, `src/tools`, `src/roblox-mcp`, and `src/shared`; each feature module owns its constants, types, and controllers. Harness settings live in `src/harness/constants.ts`. `STRATA_MODEL`, `STRATA_BASE_URL`, `STRATA_API_KEY`, and `STRATA_REASONING_BUDGET_TOKENS` override the defaults. The reasoning budget defaults to 1,024 tokens per model request; set it to `0` to disable the budget. Legacy `OLLAMA_MODEL`, `OLLAMA_BASE_URL`, and `OLLAMA_API_KEY` variables are still accepted as fallbacks.
 
 ## Run on Windows directly
 
@@ -34,7 +34,7 @@ With Node.js 22 and `tsx` available on `PATH`, from `C:\local-agent\harness`:
 ```powershell
 $env:STRATA_BASE_URL = "http://127.0.0.1:8080/v1"
 $env:STRATA_MODEL = "qwen4-35b-a3b-compact"
-tsx .\src\ollama-harness.ts
+tsx .\src\harness\index.ts
 ```
 
 If Strata has API-key authentication enabled, set `$env:STRATA_API_KEY` to that key. Otherwise the default placeholder key is accepted by Strata.
@@ -49,7 +49,7 @@ If Strata has API-key authentication enabled, set `$env:STRATA_API_KEY` to that 
 - Each session gets its own directory under `.ollama-harness-logs/session-*/`, with matching `request-NNN.json`, `response-NNN.json`, and `tool-calls.jsonl` files. Earlier sessions are preserved.
 - Jest tests live in `/opt/ollama-harness/src/tests/ollama-harness.test.ts` and run without contacting Strata. Jest is launched with Node's ESM VM support enabled.
 
-The harness sources and tests are TypeScript. From this package directory, run `npm run build`, then `npm run run` to execute the built harness; use `npm test` for Jest. The container image installs `typescript`, `tsx`, and the Jest TypeScript transformer globally; rebuild the image to pick up those tools.
+The harness sources and tests are TypeScript. From this package directory, run `npm run build`, then `npm run harness` to execute the built harness; use `npm test` for Jest. The container image installs `typescript`, `tsx`, and the Jest TypeScript transformer globally; rebuild the image to pick up those tools.
 
 The live tests performed during setup separately confirmed cross-turn recall and `write_file`/`read_file` tool use.
 

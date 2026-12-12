@@ -94,6 +94,7 @@ services:
       STRATA_MODEL: ${STRATA_MODEL:-qwen4-35b-a3b-compact}
       STRATA_BASE_URL: ${STRATA_BASE_URL:-http://ollama-gateway:8080/v1}
       STRATA_API_KEY: ${STRATA_API_KEY:-strata}
+      STRATA_REASONING_BUDGET_TOKENS: ${STRATA_REASONING_BUDGET_TOKENS:-1024}
 
     volumes:
       - ./workspace:/workspace

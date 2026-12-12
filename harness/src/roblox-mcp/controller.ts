@@ -1,13 +1,16 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { ROBLOX_TOOL_BLACKLIST_SET } from './constants.js';
+import {
+  ROBLOX_MCP_CLIENT_NAME,
+  ROBLOX_MCP_CLIENT_VERSION,
+  ROBLOX_MCP_PROTOCOL_VERSION,
+  ROBLOX_MCP_REQUEST_TIMEOUT_MS,
+  ROBLOX_TOOL_BLACKLIST_SET,
+} from './constants.js';
+import type { McpCallResult, McpTool, OpenAiTool, PendingRequest } from './types.js';
 
-type McpTool = { name: string; description?: string; inputSchema: Record<string, unknown> };
-type OpenAiTool = { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } };
-type PendingRequest = { resolve: (value: any) => void; reject: (error: Error) => void; timer: NodeJS.Timeout };
-
-export class RobloxMcpTools {
+export class RobloxMcpController {
   private child?: ChildProcessWithoutNullStreams | undefined;
   private readonly pending = new Map<number, PendingRequest>();
   private readonly nameMap = new Map<string, string>();
@@ -28,9 +31,9 @@ export class RobloxMcpTools {
     child.once('exit', (code, signal) => this.failAll(new Error(`Roblox MCP bridge process exited (code=${code}, signal=${signal}).`)));
 
     await this.request('initialize', {
-      protocolVersion: '2025-11-25',
+      protocolVersion: ROBLOX_MCP_PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: 'ollama-harness', version: '1.0.0' },
+      clientInfo: { name: ROBLOX_MCP_CLIENT_NAME, version: ROBLOX_MCP_CLIENT_VERSION },
     });
     this.notify('notifications/initialized', {});
     const result = await this.request('tools/list', {}) as { tools?: McpTool[] };
@@ -55,11 +58,7 @@ export class RobloxMcpTools {
   async call(exposedName: string, args: Record<string, unknown>): Promise<string> {
     const name = this.nameMap.get(exposedName);
     if (!name) throw new Error(`Unknown Roblox MCP tool: ${exposedName}`);
-    const result = await this.request('tools/call', { name, arguments: args }) as {
-      content?: Array<{ type: string; text?: string; [key: string]: unknown }>;
-      structuredContent?: unknown;
-      isError?: boolean;
-    };
+    const result = await this.request('tools/call', { name, arguments: args }) as McpCallResult;
     const content = (result.content || []).map((item) => item.type === 'text' ? item.text || '' : JSON.stringify(item));
     if (result.structuredContent !== undefined) content.push(JSON.stringify(result.structuredContent));
     return `${result.isError ? 'MCP tool error: ' : ''}${content.join('\n') || '(empty result)'}`;
@@ -82,7 +81,7 @@ export class RobloxMcpTools {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         reject(new Error(`Timed out waiting for Roblox MCP ${method}.`));
-      }, 120_000);
+      }, ROBLOX_MCP_REQUEST_TIMEOUT_MS);
       this.pending.set(id, { resolve, reject, timer });
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`, (error) => {
         if (error) {

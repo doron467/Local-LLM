@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Container-side stdio adapter connected to the broker on the internal Docker network.
 import * as net from 'node:net';
+import { DEFAULT_ROBLOX_MCP_BRIDGE_PORT } from './constants.js';
 
 const host = process.env.ROBLOX_MCP_BRIDGE_HOST || 'roblox-mcp-broker';
-const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || 37778);
+const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || DEFAULT_ROBLOX_MCP_BRIDGE_PORT);
 const token = process.env.ROBLOX_MCP_BRIDGE_TOKEN || '';
 if (!token) throw new Error('ROBLOX_MCP_BRIDGE_TOKEN is not configured in the agent container.');
 

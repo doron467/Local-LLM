@@ -4,8 +4,9 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import * as net from 'node:net';
 import * as path from 'node:path';
+import { DEFAULT_ROBLOX_MCP_BRIDGE_PORT } from './constants.js';
 
-const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || 37778);
+const port = Number(process.env.ROBLOX_MCP_BRIDGE_PORT || DEFAULT_ROBLOX_MCP_BRIDGE_PORT);
 const token = process.env.ROBLOX_MCP_BRIDGE_TOKEN || '';
 const mcpBat = process.env.ROBLOX_MCP_BAT || path.join(process.env.LOCALAPPDATA || '', 'Roblox', 'mcp.bat');
 
